@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The screen saver's Windows installer (WiX Toolset v5). Built by
+  tools/build-installer.ps1, which passes Version, Manufacturer, Screensaver
+  and License.
+
+  It installs into System32, which is where Windows looks for the screen
+  savers it lists. It does not change which one is chosen.
+
+  UpgradeCode must never change: it is how Windows recognises a newer version
+  as an upgrade of an installed one.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <Package Name="SnowfallScreenSaver"
+           Manufacturer="$(var.Manufacturer)"
+           Version="$(var.Version)"
+           UpgradeCode="9E3EC24C-8BE9-4708-80F5-1B5CC5BE3ABD"
+           Scope="perMachine"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SnowfallScreenSaver is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.License)" />
+
+    <StandardDirectory Id="System64Folder">
+      <Component Id="ScreenSaver" Guid="37B25FCF-9B91-4438-98CB-7D819AC13389">
+        <File Id="ScreenSaverFile" Source="$(var.Screensaver)" Name="SnowfallScreenSaver.scr"
+              KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!--
+      At uninstall, but not at an upgrade, takes away the entry that starts the
+      hot corner watcher at sign in. Only for the person who uninstalls.
+    -->
+    <CustomAction Id="ForgetStartup" FileRef="ScreenSaverFile" ExeCommand="/x"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="ForgetStartup" Before="RemoveFiles"
+              Condition='(REMOVE="ALL") AND (NOT UPGRADINGPRODUCTCODE)' />
+    </InstallExecuteSequence>
+
+    <!--
+      After an install or upgrade, starts the hot corner watcher again. Replacing
+      the screen saver ends a watcher that is running (it holds the file), and
+      nothing else would start it before the next sign in. It runs as an
+      immediate action after the files are in place, so that it starts in the
+      session of the person installing, where the mouse is. A watcher started
+      while no corner is chosen ends at once.
+    -->
+    <CustomAction Id="StartWatcher" Directory="System64Folder"
+                  ExeCommand='"[System64Folder]SnowfallScreenSaver.scr" /w'
+                  Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="StartWatcher" After="InstallFinalize" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+
+    <Feature Id="Main" Title="SnowfallScreenSaver">
+      <ComponentRef Id="ScreenSaver" />
+    </Feature>
+  </Package>
+</Wix>
