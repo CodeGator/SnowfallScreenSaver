@@ -9,10 +9,13 @@ const WIDTH: u32 = 1720;
 const HEIGHT: u32 = 720;
 const SECONDS: f32 = 300.0;
 
-fn picture(gpu: &Gpu, options: &Options) -> Vec<u8> {
+fn picture(gpu: &Gpu, options: &Options, seconds: f32, season: u8) -> Vec<u8> {
     let format = wgpu::TextureFormat::Rgba8Unorm;
     let aspect = WIDTH as f32 / HEIGHT as f32;
     let mut scene = Scene::new(gpu, options, format, aspect, 7, Place::MAIN);
+    // Whatever today's date, so that every antic can be looked at.
+    scene.season = season;
+    scene.wait_for_snowman();
     let size = wgpu::Extent3d {
         width: WIDTH,
         height: HEIGHT,
@@ -30,7 +33,7 @@ fn picture(gpu: &Gpu, options: &Options) -> Vec<u8> {
         texture_binding_view_dimension: None,
     });
     let view = target.create_view(&Default::default());
-    scene.draw(gpu, &view, (WIDTH, HEIGHT), SECONDS, 1.0);
+    scene.draw(gpu, &view, (WIDTH, HEIGHT), seconds, 1.0);
 
     let row = (WIDTH * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
@@ -75,23 +78,41 @@ fn every_setting_draws_a_picture() {
             snowfall: name.to_string(),
             ..Options::default()
         };
-        let pixels = picture(&gpu, &options);
+        let pixels = picture(&gpu, &options, SECONDS, 1);
         gpu.check().unwrap();
         let lit = pixels.chunks(4).filter(|p| p[2] > 20).count();
         assert!(lit > 500, "{name} lit {lit}");
 
-        let path = format!(
-            "{}/target/picture-{}.png",
-            env!("CARGO_MANIFEST_DIR"),
-            name.to_lowercase().replace(' ', "-")
-        );
-        let file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
-        let mut png = png::Encoder::new(file, WIDTH, HEIGHT);
-        png.set_color(png::ColorType::Rgba);
-        png.set_depth(png::BitDepth::Eight);
-        png.write_header()
-            .unwrap()
-            .write_image_data(&pixels)
-            .unwrap();
+        save(&name.to_lowercase().replace(' ', "-"), &pixels);
     }
+}
+
+/// One picture from each of the snowman's antics: they come 60 seconds apart, 20 seconds in.
+#[test]
+#[ignore = "needs a graphics card, and is for looking at"]
+fn every_antic_draws_a_picture() {
+    let gpu = Gpu::new().unwrap();
+    // Christmas has the tree, and New Year the party, in the same place in the round.
+    for season in [1, 2] {
+        for beat in 0..16 {
+            for (moment, since) in [1.3, 2.1, 3.0].into_iter().enumerate() {
+                let seconds = beat as f32 * 60.0 + 20.0 + since;
+                let pixels = picture(&gpu, &Options::default(), seconds, season);
+                gpu.check().unwrap();
+                save(&format!("antic-{season}-{beat}-{moment}"), &pixels);
+            }
+        }
+    }
+}
+
+fn save(name: &str, pixels: &[u8]) {
+    let path = format!("{}/target/picture-{name}.png", env!("CARGO_MANIFEST_DIR"));
+    let file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let mut png = png::Encoder::new(file, WIDTH, HEIGHT);
+    png.set_color(png::ColorType::Rgba);
+    png.set_depth(png::BitDepth::Eight);
+    png.write_header()
+        .unwrap()
+        .write_image_data(pixels)
+        .unwrap();
 }

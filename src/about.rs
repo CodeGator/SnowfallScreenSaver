@@ -19,7 +19,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const NAME: &str = "SnowfallScreenSaver";
 const REPOSITORY: &str = "github.com/CodeGator/SnowfallScreenSaver";
-const TAGLINE: &str = "Snow settling on a village.";
+const TAGLINE: &str = "A snowman, and snow on a village.";
 const COPYRIGHT: &str = "\u{a9} 2026 by CodeGator.";
 const CONTRIBUTORS: &str = include_str!("../CONTRIBUTORS.md");
 const LICENSE: &str = include_str!("../LICENSE");

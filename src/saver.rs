@@ -178,6 +178,7 @@ pub fn run(options: &Options, turn: &Turn) -> Result<(), String> {
         .find(|r| r.left == 0 && r.top == 0)
         .map_or_else(|| sides(&monitors[0]), sides);
     let world = clock_seed();
+    let all: Vec<_> = monitors.iter().map(sides).collect();
 
     let mut displays = Vec::new();
     for &bounds in &monitors {
@@ -187,7 +188,7 @@ pub fn run(options: &Options, turn: &Turn) -> Result<(), String> {
             bounds,
             null_mut(),
         )?;
-        let place = Place::of(main, sides(&bounds));
+        let place = Place::of(main, sides(&bounds), &all);
         displays.push(Display::new(&gpu, options, window, world, place)?);
     }
     for display in &displays {

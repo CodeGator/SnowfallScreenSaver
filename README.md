@@ -1,7 +1,14 @@
 # SnowfallScreenSaver
 
 A screen saver for Windows, written in Rust: snow settling on a little village, then thawing and starting again with the houses in
-new places. Each monitor has a village of its own.
+new places. Monitors side by side each have a village of their own, while a monitor above another
+shows only sky and snow. A friendly snowman stands in front of the village on the main monitor, or
+on the one below it. About once a minute he gets up to something: he
+waves, sneezes his nose off, loses his hat over his eyes, juggles snowballs, gets a visit from a
+cardinal, puts on sunglasses, has his head hop right off, shivers and wraps up in a blanket, opens his bible and prays, enjoys a mug of hot tea, catches a snowflake on his tongue, has a snowball
+fight, reads the newspaper, dozes off, or sings carols. On New Year’s Eve and New Year’s Day he puts on
+a party hat and watches the fireworks. From two
+weeks before Christmas to the day after it, he also holds up a little Christmas tree, and there are wreaths in some of the windows. He stands in a different spot each time the screen saver starts.
 
 <p align="center">
   <a href="https://github.com/CodeGator/SnowfallScreenSaver/actions/workflows/check.yml?query=branch%3Amain"><img alt="Check status" src="https://img.shields.io/github/actions/workflow/status/CodeGator/SnowfallScreenSaver/check.yml?branch=main&style=flat-square&label=check&labelColor=16222c&logo=github&logoColor=white"></a>
@@ -16,7 +23,7 @@ new places. Each monitor has a village of its own.
   <a href="https://github.com/CodeGator/SnowfallScreenSaver/releases/latest"><img alt="Download SnowfallScreenSaver for Windows" height="40" src="https://img.shields.io/badge/Download%20for%20Windows-16222c?style=for-the-badge"></a>
 </p>
 
-![A village under falling snow](docs/images/snowfall.png)
+![A snowman and a village under falling snow](docs/images/snowfall.png)
 
 ## Install
 

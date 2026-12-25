@@ -15,9 +15,14 @@ impl Gpu {
     pub fn new() -> Result<Self, String> {
         let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
         descriptor.backends = wgpu::Backends::DX12;
+        // Has the shader compiler skip its optimizing, which takes several times as long for the
+        // snowman as everything else it does. The driver optimizes what it is given in any case.
+        descriptor.flags |= wgpu::InstanceFlags::DEBUG;
         let instance = wgpu::Instance::new(descriptor);
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
+            // The picture is light work, and on a laptop with two graphics chips this leaves the
+            // power hungry one asleep.
+            power_preference: wgpu::PowerPreference::LowPower,
             ..Default::default()
         }))
         .map_err(|e| format!("No usable graphics adapter: {e}"))?;
