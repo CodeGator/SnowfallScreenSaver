@@ -1,10 +1,7 @@
 //! The settings dialog, and the helpers it shares with the About window.
 
 use crate::about;
-use crate::hotspot;
-use crate::options::{
-    ACTIVITY, CORNERS, Corner, DARK_AFTER, HOT_SECONDS, Options, QUALITIES, SNOWFALL, THAW_AFTER,
-};
+use crate::options::{ACTIVITY, DARK_AFTER, Options, QUALITIES, SNOWFALL, THAW_AFTER};
 use crate::win::{TITLE, error_box_over, instance, wide};
 use std::cell::RefCell;
 use std::ptr::{null, null_mut};
@@ -25,11 +22,6 @@ const ID_SECOND: i32 = 103;
 const ID_ACTIVITY: i32 = 104;
 const ID_ACTIVITY_LABEL: i32 = 105;
 const ID_DARK: i32 = 106;
-const ID_CORNER: i32 = 107;
-const ID_WAIT: i32 = 108;
-const ID_WAIT_LABEL: i32 = 109;
-const ID_BLOCK: i32 = 112;
-const ID_BUSY: i32 = 113;
 const ID_BATTERY: i32 = 114;
 
 // Trackbar messages, which windows-sys does not define.
@@ -328,12 +320,6 @@ pub(crate) fn run_dialog(window: HWND) {
 fn update_labels(dialog: HWND) {
     let activity = position(dialog, ID_ACTIVITY);
     set_text(dialog, ID_ACTIVITY_LABEL, &format!("Activity: {activity}"));
-    let wait = position(dialog, ID_WAIT);
-    set_text(
-        dialog,
-        ID_WAIT_LABEL,
-        &format!("Corner Wait: {wait} seconds"),
-    );
 }
 
 pub fn show(options: &Options) {
@@ -346,7 +332,7 @@ pub fn show(options: &Options) {
     FONT.with(|font| *font.borrow_mut() = make_font(9.75, FW_NORMAL));
 
     let title = format!("{TITLE} Settings");
-    let window = dialog(&title, null_mut(), 304, 447, Some(settings_proc));
+    let window = dialog(&title, null_mut(), 304, 286, Some(settings_proc));
 
     child(window, "STATIC", "Quality:", 0, -1, [12, 9, 136, 23]);
     let qualities: Vec<&str> = QUALITIES.iter().map(|q| q.0).collect();
@@ -422,66 +408,11 @@ pub fn show(options: &Options) {
     );
     tooltip(window, activity, "How hard should the wind blow?");
 
-    let corners: Vec<&str> = CORNERS.iter().map(|&(name, _)| name).collect();
-    child(window, "STATIC", "Hot Corner:", 0, -1, [12, 206, 136, 23]);
-    let corner = combo(
-        window,
-        ID_CORNER,
-        &corners,
-        &options.hot_corner,
-        [14, 232, 134, 200],
-    );
-    tooltip(
-        window,
-        corner,
-        "Resting the mouse here starts the screen saver, without locking",
-    );
-    child(window, "STATIC", "Cold Corner:", 0, -1, [156, 206, 136, 23]);
-    let block = combo(
-        window,
-        ID_BLOCK,
-        &corners,
-        &options.block_corner,
-        [156, 232, 136, 200],
-    );
-    tooltip(
-        window,
-        block,
-        "Resting the mouse here keeps Windows from starting the screen saver",
-    );
-
-    child(window, "STATIC", "", 0, ID_WAIT_LABEL, [12, 270, 280, 23]);
-    let wait = trackbar(
-        window,
-        ID_WAIT,
-        HOT_SECONDS,
-        1,
-        options.hot_seconds,
-        [12, 294, 280, 45],
-    );
-    tooltip(
-        window,
-        wait,
-        "How long should the mouse rest in the corner?",
-    );
-
-    let busy = checkbox(
-        window,
-        "Not while something is full screen",
-        ID_BUSY,
-        [12, 345, 280, 22],
-        options.spare_busy,
-    );
-    tooltip(
-        window,
-        busy,
-        "The hot corner waits while a program is full screen, a presentation is on, or Windows is holding notifications back",
-    );
     let battery = checkbox(
         window,
         "Dim and slow down on battery",
         ID_BATTERY,
-        [12, 369, 280, 22],
+        [12, 208, 280, 22],
         options.battery_saver,
     );
     tooltip(
@@ -490,15 +421,15 @@ pub fn show(options: &Options) {
         "Saves power while the computer is unplugged",
     );
 
-    button(window, "About", 0, ID_ABOUT, [12, 405, 82, 28]);
+    button(window, "About", 0, ID_ABOUT, [12, 244, 82, 28]);
     button(
         window,
         "OK",
         BS_DEFPUSHBUTTON as u32,
         ID_OK,
-        [122, 405, 82, 28],
+        [122, 244, 82, 28],
     );
-    button(window, "Cancel", 0, ID_CANCEL, [210, 405, 82, 28]);
+    button(window, "Cancel", 0, ID_CANCEL, [210, 244, 82, 28]);
 
     update_labels(window);
     run_dialog(window);
@@ -508,7 +439,6 @@ pub fn show(options: &Options) {
 fn save(dialog: HWND) -> bool {
     let mut options = Options {
         activity: position(dialog, ID_ACTIVITY),
-        hot_seconds: position(dialog, ID_WAIT),
         ..Options::load()
     };
     if let Some(&(name, _)) = QUALITIES.get(selection(dialog, ID_QUALITY)) {
@@ -523,22 +453,8 @@ fn save(dialog: HWND) -> bool {
     if let Some(&(_, minutes)) = DARK_AFTER.get(selection(dialog, ID_DARK)) {
         options.dark_minutes = minutes;
     }
-    options.spare_busy = is_checked(dialog, ID_BUSY);
     options.battery_saver = is_checked(dialog, ID_BATTERY);
-    if let Some(&(name, _)) = CORNERS.get(selection(dialog, ID_CORNER)) {
-        options.hot_corner = name.to_string();
-    }
-    if let Some(&(name, _)) = CORNERS.get(selection(dialog, ID_BLOCK)) {
-        options.block_corner = name.to_string();
-    }
-    if options.corner() != Corner::Off && options.corner() == options.blocking_corner() {
-        error_box_over(
-            dialog,
-            "The hot corner and the cold corner must be different.",
-        );
-        return false;
-    }
-    if let Err(error) = options.save().and_then(|()| hotspot::apply(&options)) {
+    if let Err(error) = options.save() {
         error_box_over(
             dialog,
             &format!("Failed to save the options!\nError: {error}"),
