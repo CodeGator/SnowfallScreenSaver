@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::System::Registry::*;
 
-pub const KEY: &str = r"SOFTWARE\CodeGator\FirefliesScreenSaver";
+pub const KEY: &str = r"SOFTWARE\CodeGator\SnowfallScreenSaver";
 const VALUE: &str = "AppOptions";
 /// Far more than any settings need, in bytes.
 const LARGEST: usize = 1 << 20;
